@@ -1,0 +1,16 @@
+{
+  "name": "Sprout Valley",
+  "short_name": "Sprout Valley",
+  "description": "Grow crops, sell at the market, complete quests. A blocky farming game.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#2f7de0",
+  "theme_color": "#2f7de0",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

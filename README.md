@@ -38,14 +38,27 @@ npm i -g vercel
 vercel
 ```
 
-## 📁 Files
+## 📁 Project Structure
 
-| File | Purpose |
-|---|---|
-| `index.html` | The whole game (inline JS/CSS, Three.js from CDN) |
-| `manifest.json` | PWA manifest (name, icons, landscape orientation) |
-| `sw.js` | Service worker — app-shell + CDN caching for offline play |
-| `icon-192.png` / `icon-512.png` | App icons |
-| `vercel.json` | Vercel deployment config (clean URLs, SW headers, SPA rewrite) |
+```
+├── index.html              # Main game page (markup only)
+├── css/
+│   └── style.css           # All styles
+├── js/
+│   ├── 01-data.js          # Crops, constants, quest templates
+│   ├── 02-state.js         # Game state, helpers, save/load
+│   ├── 03-audio-market.js  # WebAudio SFX, XP, quests, market
+│   ├── 04-scene.js         # Three.js scene, renderer, camera, lights
+│   ├── 05-plots-crops.js   # Plot meshes, crop meshes, animations
+│   ├── 06-logic.js         # Planting, harvesting, weather, day/night
+│   ├── 07-ui.js            # HUD, panels, input handlers
+│   └── 08-app.js           # Orientation, start menu, PWA, boot
+├── manifest.json           # PWA manifest (name, icons, orientation)
+├── sw.js                   # Service worker — app-shell + CDN cache
+├── icon-192.png            # App icon (small)
+├── icon-512.png            # App icon (large)
+├── vercel.json             # Vercel deployment config
+└── README.md               # This file
+```
 
 Your save lives in the browser's `localStorage` (`sprout-valley-save`).

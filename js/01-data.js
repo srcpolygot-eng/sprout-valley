@@ -1,0 +1,34 @@
+"use strict";
+/* ================= DATA ================= */
+const CROPS = {
+  carrot:     { name:"Carrot",       emoji:"🥕", cost:10,    sell:20,     growMs:15000,  xp:5,   lvl:1  },
+  strawberry: { name:"Strawberry",   emoji:"🍓", cost:25,    sell:50,     growMs:25000,  xp:8,   lvl:2  },
+  tomato:     { name:"Tomato",       emoji:"🍅", cost:60,    sell:120,    growMs:40000,  xp:12,  lvl:3  },
+  corn:       { name:"Corn",         emoji:"🌽", cost:120,   sell:240,    growMs:60000,  xp:18,  lvl:5  },
+  watermelon: { name:"Watermelon",   emoji:"🍉", cost:250,   sell:500,    growMs:90000,  xp:26,  lvl:7  },
+  pineapple:  { name:"Pineapple",    emoji:"🍍", cost:500,   sell:1000,   growMs:120000, xp:36,  lvl:9  },
+  sunflower:  { name:"Sunflower",    emoji:"🌻", cost:900,   sell:1800,   growMs:160000, xp:48,  lvl:11 },
+  dragonfruit:{ name:"Dragon Fruit", emoji:"🐉", cost:2000,  sell:4000,   growMs:220000, xp:65,  lvl:13 },
+  goldenrose: { name:"Golden Rose",  emoji:"🌹", cost:5000,  sell:20000,  growMs:300000, xp:100, lvl:15 },
+};
+const MUTATION_CHANCE = 0.08;
+const PLOT_COUNT = 12, PLOT_UNLOCK_START = 4;
+const WATER_BONUS_MS = 20000;
+const DAY_LENGTH_MS = 150000;           // full day/night cycle: 2.5 min
+const MARKET_EVERY_MS = 60000;
+const SAVE_KEY = "sprout-valley-3d-save-v2";
+
+/* ================= QUESTS ================= */
+const QUEST_POOL = [
+  { pid:"harv_carrot",  desc:e=>"Harvest 5 "+e,        type:"harvest", crop:"carrot",     n:5,   reward:80 },
+  { pid:"harv_straw",   desc:e=>"Harvest 4 "+e,        type:"harvest", crop:"strawberry", n:4,   reward:150 },
+  { pid:"harv_tom",     desc:e=>"Harvest 4 "+e,        type:"harvest", crop:"tomato",     n:4,   reward:300 },
+  { pid:"harv_corn",    desc:e=>"Harvest 3 "+e,        type:"harvest", crop:"corn",       n:3,   reward:500 },
+  { pid:"plant_any",    desc:()=>"Plant 6 crops",      type:"plant",   n:6,   reward:60 },
+  { pid:"plant_any2",   desc:()=>"Plant 10 crops",     type:"plant",   n:10,  reward:120 },
+  { pid:"water_any",    desc:()=>"Water 3 crops",      type:"water",   n:3,   reward:70 },
+  { pid:"earn_coins",   desc:()=>"Earn 300 coins",     type:"earn",    n:300, reward:100 },
+  { pid:"earn_coins2",  desc:()=>"Earn 1000 coins",    type:"earn",    n:1000,reward:300 },
+  { pid:"harv_any",     desc:()=>"Harvest 8 crops of any kind", type:"harvest", n:8, reward:140 },
+];
+

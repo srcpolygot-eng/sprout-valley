@@ -24,6 +24,8 @@ Then open `http://localhost:8080`.
 - **Quests** — rotating objectives with coin rewards
 - **Weather** — rain halves grow time, sunshine doubles mutation chance
 - **Mutations** — 8% of crops mutate for 2x value
+- **Sprinklers** 💦 — auto-water a plot every 2s so crops never wait (Basic & Golden tiers)
+- **Pets** 🐾 — adopt up to 3 farm animals that boost mutation chance, sell prices & growth
 - **PWA** — "Add to Home Screen" plays fullscreen like a native app; works offline
 
 ## 🚀 Deploy to Vercel
@@ -52,6 +54,7 @@ vercel
 │   ├── 05-plots-crops.js   # Plot meshes, crop meshes, animations
 │   ├── 06-logic.js         # Planting, harvesting, weather, day/night
 │   ├── 07-ui.js            # HUD, panels, input handlers
+│   ├── 09-pets-sprinklers.js # Sprinkler & pet meshes, buying, behavior
 │   └── 08-app.js           # Orientation, start menu, PWA, boot
 ├── manifest.json           # PWA manifest (name, icons, orientation)
 ├── sw.js                   # Service worker — app-shell + CDN cache

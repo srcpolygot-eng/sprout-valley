@@ -186,3 +186,8 @@
     #banner { top:88px; font-size:12.5px; padding:7px 13px; }
     #gameTitle { font-size:clamp(28px,6vw,48px); }
   }
+
+  /* ---------- DEALS panel ---------- */
+  .dealHead { margin:12px 4px 6px; font-weight:900; font-size:14px; color:#ffe9a8; text-shadow:0 1px 3px rgba(0,0,0,.4); }
+  .dealHead:first-of-type { margin-top:4px; }
+  .mktNote { background:rgba(20,45,70,.55); border:1px solid rgba(140,200,255,.25); border-radius:12px; padding:10px 12px; font-size:12.5px; line-height:1.55; color:#d8ecff; margin-bottom:6px; }

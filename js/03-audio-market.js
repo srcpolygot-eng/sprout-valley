@@ -87,7 +87,7 @@ function updateMarket(){
   state.market.nextUpdate = Date.now() + MARKET_EVERY_MS;
 }
 function marketMult(k){ return (state.market.mult && state.market.mult[k]) || 1; }
-setInterval(()=>{ if(gameStarted){ updateMarket(); addLog("📈 Market prices refreshed!"); if(panelTab==="sell"||panelTab==="shop") renderPanel(); } }, MARKET_EVERY_MS);
+setInterval(()=>{ if(gameStarted){ updateMarket(); addLog("📈 Market prices refreshed!"); if(panelTab==="sell"||panelTab==="shop"||panelTab==="deals") renderPanel(); } }, MARKET_EVERY_MS);
 
 function saveGame(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(e){} }
 function loadGame(){
@@ -99,6 +99,12 @@ function loadGame(){
         state = Object.assign(defaultState(), s);
         if(!state.market || !state.market.mult) updateMarket();
         if(!state.quests || !state.quests.length) state.quests = pickQuests(3);
+        // migration for old saves: sprinklers + pets
+        {
+          const spr = Array.isArray(state.sprinklers) ? state.sprinklers : [];
+          state.sprinklers = Array.from({length:PLOT_COUNT}, (_,i)=> (spr[i] && SPRINKLERS[spr[i]]) ? spr[i] : null);
+          state.pets = (Array.isArray(state.pets) ? state.pets : []).filter(k => PETS[k]).slice(0, PET_MAX);
+        }
         return true;
       }
     }

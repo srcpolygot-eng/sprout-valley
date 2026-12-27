@@ -44,6 +44,7 @@ function startGame(fresh){
       spawnCropMesh(i);
     }
   });
+  restoreSprinklersAndPets();
   renderHUD(); updateQuestBadge(); renderPanel();
   banner("🌱 Welcome to Sprout Valley! Pick a seed and start farming!", 3500);
   saveGame();
@@ -77,6 +78,8 @@ function animate(){
 
   updateDayNight();
   updateCamera();
+  updatePets(dt, t);
+  updateSprinklers(dt, t);
 
   clouds.forEach(c=>{
     c.position.x += c.userData.speed;

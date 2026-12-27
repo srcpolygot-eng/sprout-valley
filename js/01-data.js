@@ -16,6 +16,25 @@ const PLOT_COUNT = 12, PLOT_UNLOCK_START = 4;
 const WATER_BONUS_MS = 20000;
 const DAY_LENGTH_MS = 150000;           // full day/night cycle: 2.5 min
 const MARKET_EVERY_MS = 60000;
+/* ================= SPRINKLERS & PETS ================= */
+const SPRINKLERS = {
+  basic:  { name:"Basic Sprinkler",  emoji:"💦", cost:300,  lvl:4, range:1, speedMult:1.0, wetMs:8000,
+            desc:"Auto-waters its own plot every few seconds." },
+  golden: { name:"Golden Sprinkler", emoji:"✨", cost:1500, lvl:8, range:1, speedMult:2.2, wetMs:12000,
+            desc:"Super-charged watering — 2.2x faster growth cuts." },
+};
+const PETS = {
+  chick: { name:"Garden Chick",  emoji:"🐔", cost:250,  lvl:2, mut:0.06, sellBonus:0, growBonus:0,
+           desc:"+6% mutation chance." },
+  doggo: { name:"Farm Doggo",    emoji:"🐕", cost:800,  lvl:4, mut:0, sellBonus:0.10, growBonus:0,
+           desc:"+10% coins from selling." },
+  fox:   { name:"Lucky Fox",     emoji:"🦊", cost:1500, lvl:7, mut:0.05, sellBonus:0.10, growBonus:0,
+           desc:"+5% mutation & +10% sell price." },
+  bunny: { name:"Swift Bunny",   emoji:"🐇", cost:2500, lvl:9, mut:0, sellBonus:0, growBonus:0.15,
+           desc:"Crops grow 15% faster." },
+};
+const PET_MAX = 3;
+
 const SAVE_KEY = "sprout-valley-3d-save-v2";
 
 /* ================= QUESTS ================= */
@@ -30,5 +49,6 @@ const QUEST_POOL = [
   { pid:"earn_coins",   desc:()=>"Earn 300 coins",     type:"earn",    n:300, reward:100 },
   { pid:"earn_coins2",  desc:()=>"Earn 1000 coins",    type:"earn",    n:1000,reward:300 },
   { pid:"harv_any",     desc:()=>"Harvest 8 crops of any kind", type:"harvest", n:8, reward:140 },
+  { pid:"pet_any",    desc:()=>"Adopt a pet from the PETS shop", type:"pet", n:1, reward:120 },
 ];
 

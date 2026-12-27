@@ -65,6 +65,7 @@ function clickPlot(i){
     p.watered = false;
     let growMs = c.growMs;
     if(weather && weather.type==="rain" && Date.now()<weather.until) growMs *= 0.5;
+    growMs /= petBoost("growBonus");
     p.growMs = growMs;
     if(p.mutated){
       banner("✨ MUTATION! This "+c.name+" will be worth 2x!");
@@ -108,14 +109,14 @@ function clickPlot(i){
   }
   refreshPlotVisual(i);
   renderHUD();
-  if(panelTab==="shop"||panelTab==="sell") renderPanel();
+  if(panelTab==="shop"||panelTab==="sell"||panelTab==="deals") renderPanel();
 }
 
 function sellItem(key){
   const have = state.inv[key]||0;
   if(have<=0) return;
   const c = CROPS[key];
-  const unit = Math.floor(c.sell * marketMult(key));
+  const unit = Math.floor(c.sell * marketMult(key) * petBoost("sellBonus"));
   const earned = have * unit;
   state.inv[key] = 0;
   gainCoins(earned);
@@ -127,7 +128,7 @@ function sellAll(){
   let total=0, items=0;
   for(const k in state.inv){
     const qty = state.inv[k]||0;
-    if(qty>0){ total += qty*Math.floor(CROPS[k].sell*marketMult(k)); items += qty; state.inv[k]=0; }
+    if(qty>0){ total += qty*Math.floor(CROPS[k].sell*marketMult(k)*petBoost("sellBonus")); items += qty; state.inv[k]=0; }
   }
   if(items===0){ banner("Your barn is empty — harvest some crops first!"); return; }
   gainCoins(total);

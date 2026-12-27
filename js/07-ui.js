@@ -18,6 +18,7 @@ function openPanel(tab){
     $("panel").classList.add("open");
     if(panelTab==="shop") $("tabShop").classList.add("active");
     if(panelTab==="sell") $("tabSell").classList.add("active");
+    if(panelTab==="deals") $("tabDeals").classList.add("active");
     if(panelTab==="quest") $("tabQuest").classList.add("active");
     if(panelTab==="log")  $("tabLog").classList.add("active");
     sfx.click();
@@ -88,6 +89,41 @@ function renderPanel(){
     const sa=$("sellAllBtn");
     if(sa) sa.addEventListener("click", sellAll);
   }
+  else if(panelTab==="deals"){
+    $("panelTitle").textContent="🐾 Deals — Sprinklers & Pets";
+    let html = `<div class="mktNote">💦 <b>Sprinklers</b> auto-water their plot so crops never wait. 🐾 <b>Pets</b> (max ${PET_MAX}) wander your farm and boost mutations, sell prices & growth!</div>`;
+    html += `<div class="dealHead">💦 Sprinklers</div>`;
+    for(const key in SPRINKLERS){
+      const sp = SPRINKLERS[key];
+      const locked = state.level < sp.lvl;
+      const owned = state.sprinklers.filter(v=>v===key).length;
+      html += `<button class="shopItem ${locked?'locked':''}" data-sprk="${key}">
+        <span class="emoji">${sp.emoji}</span>
+        <span class="info">
+          <span class="nm">${sp.name}</span><br>
+          <span class="meta">${locked ? "🔒 Level "+sp.lvl : sp.desc+" · owned: "+owned}</span>
+        </span>
+        <span class="price">🪙 ${fmt(sp.cost)}</span>
+      </button>`;
+    }
+    html += `<div class="dealHead">🐾 Pets (${state.pets.length}/${PET_MAX})</div>`;
+    for(const key in PETS){
+      const pt = PETS[key];
+      const locked = state.level < pt.lvl;
+      const owned = state.pets.filter(k=>k===key).length;
+      html += `<button class="shopItem ${locked?'locked':''}" data-pet="${key}">
+        <span class="emoji">${pt.emoji}</span>
+        <span class="info">
+          <span class="nm">${pt.name}</span><br>
+          <span class="meta">${locked ? "🔒 Level "+pt.lvl : pt.desc+" · owned: "+owned}</span>
+        </span>
+        <span class="price">🪙 ${fmt(pt.cost)}</span>
+      </button>`;
+    }
+    body.innerHTML = html;
+    body.querySelectorAll("[data-sprk]").forEach(btn=>btn.addEventListener("click", ()=>buySprinkler(btn.dataset.sprk)));
+    body.querySelectorAll("[data-pet]").forEach(btn=>btn.addEventListener("click", ()=>buyPet(btn.dataset.pet)));
+  }
   else if(panelTab==="quest"){
     $("panelTitle").textContent="📜 Quests";
     let html="";
@@ -110,6 +146,7 @@ function renderPanel(){
 }
 $("tabShop").addEventListener("click", ()=>openPanel("shop"));
 $("tabSell").addEventListener("click", ()=>openPanel("sell"));
+$("tabDeals").addEventListener("click", ()=>openPanel("deals"));
 $("tabQuest").addEventListener("click", ()=>openPanel("quest"));
 $("tabLog").addEventListener("click", ()=>openPanel("log"));
 $("panelClose").addEventListener("click", ()=>openPanel(panelTab));

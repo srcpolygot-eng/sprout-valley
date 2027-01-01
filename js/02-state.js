@@ -3,13 +3,14 @@
 const defaultState = () => ({
   coins:50, xp:0, level:1, harvested:0, earnedTotal:0,
   selectedSeed:"carrot",
-  plots:Array.from({length:PLOT_COUNT},(_,i)=>({ unlocked:i<PLOT_UNLOCK_START, seed:null, plantedAt:0, mutated:false, watered:false, growMs:0 })),
-  inv:{},
+  plots:Array.from({length:START_PLOTS},()=>({ unlocked:true, seed:null, plantedAt:0, mutated:false, watered:false, growMs:0 })),
+  inv:{}, invM:{},
   quests:pickQuests(3),
   market:{ mult:{}, nextUpdate:Date.now()+MARKET_EVERY_MS },
   counters:{ planted:0, watered:0 },
-  sprinklers:Array(PLOT_COUNT).fill(null),
+  sprinklers:Array(MAX_PLOTS).fill(null),
   pets:[],
+  playerX:0, playerZ:0,       // player position in world
   seenMenu:false,
 });
 function pickQuests(n){
@@ -32,8 +33,17 @@ let gameStarted = false;
 const $ = id => document.getElementById(id);
 const fmt = n => n>=1e6 ? (n/1e6).toFixed(1)+"M" : n>=10000 ? (n/1000).toFixed(1)+"k" : String(Math.floor(n));
 const xpForLevel = lvl => Math.floor(50*Math.pow(lvl,1.6));
-const plotUnlockCost = idx => Math.floor(100*Math.pow(2.2, idx-PLOT_UNLOCK_START));
-const mutationChance = () => MUTATION_CHANCE * ((weather && weather.type==="sun" && Date.now()<weather.until) ? 2 : 1) * petBoost("mut");
+const nextPlotCost = () => Math.floor(400*Math.pow(1.9, Math.max(0, state.plots.length-START_PLOTS)));
+const plotWorldPos = idx => {
+  // plots are laid out in a grid in the world, offset from origin
+  const col = idx % 5, row = Math.floor(idx / 5);
+  return { x: (col-2)*PLOT_SPACING, z: (row-1.5)*PLOT_SPACING + 20 };
+};
+const mutationChance = () => {
+  let base = MUTATION_CHANCE;
+  if(weather && Date.now()<weather.until && WEATHER_EVENTS[weather.type]) base *= WEATHER_EVENTS[weather.type].mutMult;
+  return base * petBoost("mut");
+};
 /* petBoost(kind): kind = "mut" | "sellBonus" | "growBonus" — multiplier from adopted pets */
 function petBoost(kind){
   let v = 1;

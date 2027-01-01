@@ -41,17 +41,7 @@ function clickPlot(i){
   if(!gameStarted) return;
   const p = state.plots[i];
   if(!p.unlocked){
-    const cost = plotUnlockCost(i);
-    if(state.coins >= cost){
-      state.coins -= cost;
-      p.unlocked = true;
-      banner("🎉 New plot unlocked!");
-      addLog("Unlocked plot "+(i+1)+" for "+fmt(cost)+" coins");
-      sfx.harvest();
-    } else {
-      banner("Need 🪙 "+fmt(cost)+" to unlock this plot");
-      sfx.locked();
-    }
+    buyNextPlot();
   } else if(!p.seed){
     const key = state.selectedSeed;
     if(!key){ banner("Pick a seed in the SEEDS shop first!"); return; }
@@ -68,7 +58,7 @@ function clickPlot(i){
     growMs /= petBoost("growBonus");
     p.growMs = growMs;
     if(p.mutated){
-      banner("✨ MUTATION! This "+c.name+" will be worth 2x!");
+      banner("✨ MUTATION! This "+c.name+" will be worth "+MUT_MULT+"x!");
       const pos = new THREE.Vector3(); plotGroups[i].group.getWorldPosition(pos);
       burstSparkles(pos.x, 2.5, pos.z, 0xffd94d);
     }
@@ -81,13 +71,14 @@ function clickPlot(i){
     const prog = plotProgress(p);
     if(prog >= 1){
       const c = CROPS[p.seed];
-      const qty = p.mutated ? 2 : 1;
-      state.inv[p.seed] = (state.inv[p.seed]||0) + qty;
+      const qty = p.mutated ? MUT_MULT : 1;
+      if(p.mutated) state.invM[p.seed] = (state.invM[p.seed]||0) + 1;
+      else state.inv[p.seed] = (state.inv[p.seed]||0) + 1;
       state.harvested += qty;
       gainXP(c.xp);
       questEvent("harvest", 1, p.seed);
       questEvent("harvest", 1);          // "any kind" quests
-      addLog("Harvested "+c.emoji+" "+c.name+(p.mutated?" ✨x2":""));
+      addLog("Harvested "+c.emoji+" "+c.name+(p.mutated?" ✨x"+MUT_MULT:""));
       const mesh = plotGroups[i].mesh;
       if(mesh){
         popAnims.push({ mesh, t:0 });
@@ -114,11 +105,14 @@ function clickPlot(i){
 
 function sellItem(key){
   const have = state.inv[key]||0;
-  if(have<=0) return;
+  const mutQty0 = state.invM[key]||0;
+  if(have<=0 && mutQty0<=0) return;
   const c = CROPS[key];
   const unit = Math.floor(c.sell * marketMult(key) * petBoost("sellBonus"));
-  const earned = have * unit;
-  state.inv[key] = 0;
+  const mutQty = state.invM[key]||0;
+  const mutUnit = Math.floor(unit * MUT_MULT);
+  const earned = have * unit + mutQty * mutUnit;
+  state.inv[key] = 0; state.invM[key] = 0;
   gainCoins(earned);
   addLog("Sold "+have+"x "+c.emoji+" "+c.name+" for 🪙 "+fmt(earned));
   renderHUD(); renderPanel(); saveGame();
@@ -128,7 +122,9 @@ function sellAll(){
   let total=0, items=0;
   for(const k in state.inv){
     const qty = state.inv[k]||0;
-    if(qty>0){ total += qty*Math.floor(CROPS[k].sell*marketMult(k)*petBoost("sellBonus")); items += qty; state.inv[k]=0; }
+    const unit = Math.floor(CROPS[k].sell*marketMult(k)*petBoost("sellBonus"));
+    const mutQty = state.invM[k]||0;
+    if(qty>0){ total += qty*unit + mutQty*unit*MUT_MULT; items += qty + mutQty; state.inv[k]=0; state.invM[k]=0; }
   }
   if(items===0){ banner("Your barn is empty — harvest some crops first!"); return; }
   gainCoins(total);
@@ -141,27 +137,47 @@ function sellAll(){
 /* ================= WEATHER ================= */
 function maybeWeather(){
   if(weather || !gameStarted) return;
-  if(Math.random()<0.35){
-    const type = Math.random()<0.5 ? "rain" : "sun";
-    weather = { type, until: Date.now()+18000 };
-    if(type==="rain"){
+  if(Math.random()<0.4){
+    const keys = Object.keys(WEATHER_EVENTS);
+    const type = keys[Math.floor(Math.random()*keys.length)];
+    const ev = WEATHER_EVENTS[type];
+    weather = { type, until: Date.now()+ev.dur };
+    if(type==="rain" || type==="storm"){
       makeRain();
-      banner("🌧️ Rain! Growing crops are 50% closer to harvest!");
-      addLog("Rain started ☔");
-      state.plots.forEach((p,i)=>{ if(p.seed && plotProgress(p)<1){ p.growMs *= 0.5; refreshPlotVisual(i); } });
+      banner(ev.emoji+" "+ev.name+"! "+ev.desc);
+      addLog(ev.name+" started "+ev.emoji);
+      state.plots.forEach((p,i)=>{ if(p.seed && plotProgress(p)<1){ p.growMs *= ev.growMult; refreshPlotVisual(i); } });
     } else {
-      banner("☀️ Sunshine! Mutation chance doubled — plant now!");
-      addLog("Sunshine ☀️");
+      banner(ev.emoji+" "+ev.name+"! "+ev.desc);
+      addLog(ev.name+" "+ev.emoji);
     }
     renderWeather();
     setTimeout(()=>{
       weather=null;
-      if(type==="rain") removeRain();
+      if(type==="rain" || type==="storm") removeRain();
       renderWeather();
-    }, 18000);
+    }, ev.dur);
   }
 }
-setInterval(maybeWeather, 20000);
+setInterval(maybeWeather, 18000);
+
+/* lightning mutation during storms */
+setInterval(()=>{
+  if(!weather || weather.type!=="storm" || !gameStarted) return;
+  if(Math.random()<0.3){
+    // find a growing crop and mutate it
+    const growing = state.plots.map((p,i)=>({p,i})).filter(x=>x.p.seed && plotProgress(x.p)<1 && !x.p.mutated);
+    if(growing.length){
+      const pick = growing[Math.floor(Math.random()*growing.length)];
+      pick.p.mutated = true;
+      banner("⚡ LIGHTNING! A crop just mutated — it'll sell for "+MUT_MULT+"x!");
+      addLog("⚡ Lightning mutated a "+CROPS[pick.p.seed].emoji);
+      sfx.level();
+      refreshPlotVisual(pick.i);
+      spawnCropMesh(pick.i);
+    }
+  }
+}, 4000);
 function renderWeather(){
   const wc=$("weatherChip");
   if(weather && Date.now()<weather.until){

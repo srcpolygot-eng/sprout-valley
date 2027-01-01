@@ -95,14 +95,19 @@ function loadGame(){
     const raw = localStorage.getItem(SAVE_KEY);
     if(raw){
       const s = JSON.parse(raw);
-      if(s && s.plots && s.plots.length===PLOT_COUNT){
+      if(s && s.plots && s.plots.length>=START_PLOTS && s.plots.length<=MAX_PLOTS){
         state = Object.assign(defaultState(), s);
         if(!state.market || !state.market.mult) updateMarket();
         if(!state.quests || !state.quests.length) state.quests = pickQuests(3);
-        // migration for old saves: sprinklers + pets
+        // migration: keep the contiguous run of plots you actually own (drops locked extras),
+        // validate sprinklers + pets, add mutant inventory
         {
+          let keep = 0;
+          while(keep < state.plots.length && state.plots[keep].unlocked && keep < MAX_PLOTS) keep++;
+          state.plots = state.plots.slice(0, Math.max(START_PLOTS, keep));
+          if(!state.invM || typeof state.invM !== "object") state.invM = {};
           const spr = Array.isArray(state.sprinklers) ? state.sprinklers : [];
-          state.sprinklers = Array.from({length:PLOT_COUNT}, (_,i)=> (spr[i] && SPRINKLERS[spr[i]]) ? spr[i] : null);
+          state.sprinklers = Array.from({length:MAX_PLOTS}, (_,i)=> (spr[i] && SPRINKLERS[spr[i]]) ? spr[i] : null);
           state.pets = (Array.isArray(state.pets) ? state.pets : []).filter(k => PETS[k]).slice(0, PET_MAX);
         }
         return true;

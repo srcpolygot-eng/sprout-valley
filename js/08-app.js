@@ -1,6 +1,5 @@
 "use strict";
 /* ================= ORIENTATION / START MENU / PWA ================= */
-const isCoarse = matchMedia("(pointer:coarse)").matches || "ontouchstart" in window;
 function checkOrientation(){
   const portrait = innerHeight > innerWidth;
   const gate = $("rotateGate");
@@ -38,12 +37,14 @@ function startGame(fresh){
   if(AC && AC.state==="suspended") AC.resume();
   sfx.click();
   state.plots.forEach((p,i)=>{
+    showPlotMesh(i);
     refreshPlotVisual(i);
     if(p.seed && p.unlocked){
       if(!p.growMs) p.growMs = CROPS[p.seed].growMs;
       spawnCropMesh(i);
     }
   });
+  if(!player.group) buildPlayer();
   restoreSprinklersAndPets();
   renderHUD(); updateQuestBadge(); renderPanel();
   banner("🌱 Welcome to Sprout Valley! Pick a seed and start farming!", 3500);
@@ -76,6 +77,7 @@ function animate(){
   const dt = Math.min(clock.getDelta(), 0.1);
   const t = clock.elapsedTime;
 
+  updatePlayer(dt, t);
   updateDayNight();
   updateCamera();
   updatePets(dt, t);
@@ -83,10 +85,10 @@ function animate(){
 
   clouds.forEach(c=>{
     c.position.x += c.userData.speed;
-    if(c.position.x>75) c.position.x=-75;
+    if(c.position.x>WORLD_SIZE) c.position.x=-WORLD_SIZE;
   });
 
-  for(let i=0;i<PLOT_COUNT;i++){
+  for(let i=0;i<state.plots.length;i++){
     const mesh = plotGroups[i].mesh;
     if(!mesh) continue;
     const p = state.plots[i];
@@ -148,7 +150,7 @@ function animate(){
   if(signTimer>0.25){
     signTimer=0;
     if(gameStarted){
-      for(let i=0;i<PLOT_COUNT;i++) refreshPlotVisual(i);
+      for(let i=0;i<state.plots.length;i++) refreshPlotVisual(i);
       renderWeather();
       if(panelTab==="sell") renderPanel();
     }
@@ -160,7 +162,7 @@ function animate(){
 /* ================= BOOT ================= */
 const hadSave = loadGame();
 if(!state.market || !state.market.mult || !Object.keys(state.market.mult).length) updateMarket();
-state.plots.forEach((p,i)=>refreshPlotVisual(i));
+state.plots.forEach((p,i)=>{ showPlotMesh(i); refreshPlotVisual(i); });
 renderHUD();
 updateQuestBadge();
 checkOrientation();

@@ -50,12 +50,16 @@ function drawSign(sign, lines){
 }
 
 const PLOT_W = 9, PLOT_D = 9, GAP = 3.4;
-for(let i=0;i<PLOT_COUNT;i++){
-  const row = Math.floor(i/4), col = i%4;
-  const x = (col-1.5)*(PLOT_W+GAP);
-  const z = (row-1)*(PLOT_D+GAP);
+function worldPlotPos(i){
+  // 5 plots per row, spread across the world near the player spawn
+  const col = i%5, row = Math.floor(i/5);
+  return { x:(col-2)*(PLOT_W+GAP), z:(row-2)*(PLOT_D+GAP) + 18 };
+}
+for(let i=0;i<MAX_PLOTS;i++){
+  const {x,z} = worldPlotPos(i);
   const g = new THREE.Group();
   g.position.set(x,0,z);
+  g.visible = i < state.plots.length;   // hidden until purchased
 
   const bed = new THREE.Mesh(new THREE.BoxGeometry(PLOT_W-1.2, 0.7, PLOT_D-1.2), matDirt);
   bed.position.y = 0.35; bed.receiveShadow = true; bed.castShadow = true;
@@ -91,16 +95,22 @@ for(let i=0;i<PLOT_COUNT;i++){
   clickables.push(hit);
 
   scene.add(g);
-  plotGroups.push({ group:g, sign });
+  plotGroups.push({ group:g, sign, worldPos:{x,z} });
+}
+function showPlotMesh(i){
+  if(plotGroups[i]) plotGroups[i].group.visible = true;
 }
 
-/* fence around farm */
+/* world boundary posts */
 {
-  const W = 4*(PLOT_W+GAP)+2, D = 3*(PLOT_D+GAP)+2;
-  const f1 = makeFence(W); f1.position.set(0,0, D/2+3); scene.add(f1);
-  const f2 = makeFence(W); f2.position.set(0,0,-(D/2+3)); scene.add(f2);
-  const f3 = makeFence(D); f3.rotation.y = Math.PI/2; f3.position.set( W/2+3,0,0); scene.add(f3);
-  const f4 = makeFence(D); f4.rotation.y = Math.PI/2; f4.position.set(-(W/2+3),0,0); scene.add(f4);
+  const B = WORLD_SIZE - 6;
+  const postM = M(0x8a6a3a);
+  for(let i=-B;i<=B;i+=12){
+    [[i,-B],[i,B],[-B,i],[B,i]].forEach(([x,z])=>{
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.8,3,0.8), postM);
+      post.position.set(x,1.5,z); post.castShadow=true; scene.add(post);
+    });
+  }
 }
 
 /* rain */

@@ -12,10 +12,24 @@ const CROPS = {
   goldenrose: { name:"Golden Rose",  emoji:"🌹", cost:5000,  sell:20000,  growMs:300000, xp:100, lvl:15 },
 };
 const MUTATION_CHANCE = 0.08;
-const PLOT_COUNT = 12, PLOT_UNLOCK_START = 4;
+const MUT_MULT = 3;            // mutant crops sell for 3x
+const START_PLOTS = 4;         // your garden starts here
+const MAX_PLOTS = 20;          // the whole valley is yours eventually
 const WATER_BONUS_MS = 20000;
+const WORLD_SIZE = 160;        // half-width of the explorable world
+const PLOT_SPACING = 14;       // distance between plots in the field
+const PLAYER_SPEED = 8;        // units per second
+const isCoarse = (typeof matchMedia !== "undefined" && matchMedia("(pointer:coarse)").matches) || (typeof window !== "undefined" && "ontouchstart" in window);
 const DAY_LENGTH_MS = 150000;           // full day/night cycle: 2.5 min
 const MARKET_EVERY_MS = 60000;
+/* ================= WEATHER EVENTS ================= */
+const WEATHER_EVENTS = {
+  rain:     { name:"Rain",       emoji:"🌧️", dur:18000, mutMult:1,   growMult:0.5, desc:"Growing crops are 50% faster" },
+  sun:      { name:"Sunshine",   emoji:"☀️", dur:18000, mutMult:2,   growMult:1,   desc:"Mutation chance doubled" },
+  storm:    { name:"Thunderstorm", emoji:"⛈️", dur:22000, mutMult:1.5, growMult:0.7, desc:"Lightning may mutate crops!" },
+  rainbow:  { name:"Rainbow",    emoji:"🌈", dur:15000, mutMult:3,   growMult:1,   desc:"Triple mutation chance!" },
+};
+
 /* ================= SPRINKLERS & PETS ================= */
 const SPRINKLERS = {
   basic:  { name:"Basic Sprinkler",  emoji:"💦", cost:300,  lvl:4, range:1, speedMult:1.0, wetMs:8000,

@@ -17,13 +17,15 @@ Then open `http://localhost:8080`.
 
 ## 🎮 Features
 
-- **3D blocky garden** — studs, fences, raised plots, pond, trees (Three.js)
+- **3D blocky garden** — studs, raised plots, pond, trees (Three.js)
+- **You are the farmer** — blocky avatar you walk with WASD/arrows (or virtual joystick on phones); the camera follows you across a large open world
+- **Land expansion** — start with 4 plots, claim up to 20 with escalating coin prices
 - **Day/night cycle** with sun, moon, stars & fireflies
 - **9 crops** from Carrot (10 🪙) to Golden Rose (5,000 🪙), unlocked by level
 - **Live market** — prices shift every minute; sell high!
 - **Quests** — rotating objectives with coin rewards
-- **Weather** — rain halves grow time, sunshine doubles mutation chance
-- **Mutations** — 8% of crops mutate for 2x value
+- **Weather events** — rain halves grow time, sunshine doubles mutation chance, ⛈️ thunderstorms can lightning-mutate crops, 🌈 rainbows triple mutation chance
+- **Mutations** — 8% of crops mutate for 3x value (storm lightning can trigger one instantly)
 - **Sprinklers** 💦 — auto-water a plot every 2s so crops never wait (Basic & Golden tiers)
 - **Pets** 🐾 — adopt up to 3 farm animals that boost mutation chance, sell prices & growth
 - **PWA** — "Add to Home Screen" plays fullscreen like a native app; works offline
@@ -55,6 +57,7 @@ vercel
 │   ├── 06-logic.js         # Planting, harvesting, weather, day/night
 │   ├── 07-ui.js            # HUD, panels, input handlers
 │   ├── 09-pets-sprinklers.js # Sprinkler & pet meshes, buying, behavior
+│   ├── 10-player.js       # Player avatar, movement, joystick, land expansion
 │   └── 08-app.js           # Orientation, start menu, PWA, boot
 ├── manifest.json           # PWA manifest (name, icons, orientation)
 ├── sw.js                   # Service worker — app-shell + CDN cache

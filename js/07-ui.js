@@ -33,6 +33,20 @@ function renderPanel(){
   if(panelTab==="shop"){
     $("panelTitle").textContent="🌱 Seed Shop";
     let html="";
+    if(state.plots.length < MAX_PLOTS){
+      const cost = nextPlotCost();
+      const locked = state.coins < cost;
+      html += `<button class="shopItem landItem ${locked?'locked':''}" id="buyLandBtn">
+        <span class="emoji">🏞️</span>
+        <span class="info">
+          <span class="nm">Claim More Land</span><br>
+          <span class="meta">Expand your farm — plot ${state.plots.length+1} of ${MAX_PLOTS}</span>
+        </span>
+        <span class="price">🪙 ${fmt(cost)}</span>
+      </button>`;
+    } else {
+      html += `<div class="mktNote">🌍 You've claimed every plot in the valley — ${MAX_PLOTS} farms strong!</div>`;
+    }
     for(const key in CROPS){
       const c=CROPS[key];
       const locked = state.level < c.lvl;
@@ -50,7 +64,9 @@ function renderPanel(){
       </button>`;
     }
     body.innerHTML = html;
-    body.querySelectorAll(".shopItem").forEach(btn=>{
+    const land = $("buyLandBtn");
+    if(land) land.addEventListener("click", buyNextPlot);
+    body.querySelectorAll("[data-seed]").forEach(btn=>{
       btn.addEventListener("click", ()=>{
         const key=btn.dataset.seed;
         if(state.level < CROPS[key].lvl){ banner("🔒 Reach level "+CROPS[key].lvl+" first!"); sfx.locked(); return; }
@@ -68,16 +84,18 @@ function renderPanel(){
     let any=false;
     for(const key in CROPS){
       const qty = state.inv[key]||0;
-      if(qty<=0) continue;
+      const mutQty = state.invM[key]||0;
+      if(qty<=0 && mutQty<=0) continue;
       any=true;
       const c=CROPS[key];
-      const unit = Math.floor(c.sell*marketMult(key));
+      const unit = Math.floor(c.sell*marketMult(key)*petBoost("sellBonus"));
       const m = marketMult(key);
       const mIco = m>=1.15?"📈":(m<=0.85?"📉":"➡️");
+      const amtTxt = "x"+qty+(mutQty?" + ✨x"+mutQty:"")+" · "+mIco+" 🪙 "+fmt(unit)+" each"+(mutQty?" · ✨ "+fmt(unit*MUT_MULT):"");
       html += `<div class="sellRow">
         <span class="emoji">${c.emoji}</span>
-        <span class="info"><span class="nm">${c.name}</span><br><span class="amt">x${qty} · ${mIco} 🪙 ${fmt(unit)} each</span></span>
-        <button class="sellBtn" data-sell="${key}">Sell all (+🪙 ${fmt(qty*unit)})</button>
+        <span class="info"><span class="nm">${c.name}</span><br><span class="amt">${amtTxt}</span></span>
+        <button class="sellBtn" data-sell="${key}">Sell all (+🪙 ${fmt(qty*unit + mutQty*unit*MUT_MULT)})</button>
       </div>`;
     }
     if(!any) html += `<div class="empty">Barn is empty 🌾<br>Harvest crops from your garden and they'll appear here to sell.</div>`;

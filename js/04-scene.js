@@ -16,7 +16,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 $("app").appendChild(renderer.domElement);
 
 const camera = new THREE.PerspectiveCamera(58, innerWidth/innerHeight, 0.1, 600);
-const orbit = { theta: Math.PI*0.25, phi: Math.PI*0.30, dist: 46, target:new THREE.Vector3(0,0,0) };
+const orbit = { theta: Math.PI*0.25, phi: Math.PI*0.30, dist: 34, target:new THREE.Vector3(0,0,0) };
 const orbitSmooth = { theta: orbit.theta, phi: orbit.phi, dist: orbit.dist };
 function updateCamera(instant){
   const k = instant===true ? 1 : 0.12;
@@ -56,14 +56,14 @@ const matWoodD  = M(0x7a4f24);
 const matWhite  = M(0xffffff, { roughness:1 });
 
 /* ---- studded baseplate ---- */
-const PLATE = 78;
+const PLATE = WORLD_SIZE * 2 + 20;
 const ground = new THREE.Mesh(new THREE.BoxGeometry(PLATE, 2, PLATE), matGrass);
 ground.position.y = -1;
 ground.receiveShadow = true;
 scene.add(ground);
 {
   const studGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.26, 10);
-  const step = 3;
+  const step = 6;
   const half=(PLATE-step)/2;
   const n = Math.floor((PLATE-2)/step)+1;
   const studs = new THREE.InstancedMesh(studGeo, matGrass, n*n);
@@ -79,9 +79,9 @@ scene.add(ground);
 /* ---- path (tan stones across the farm) ---- */
 {
   const pathMat = M(0xd8b878);
-  for(let i=0;i<26;i++){
+  for(let i=0;i<46;i++){
     const s = new THREE.Mesh(new THREE.CylinderGeometry(0.9+Math.random()*0.3, 1.0+Math.random()*0.3, 0.18, 7), pathMat);
-    s.position.set(-36+i*2.9, 0.12, 15.5+Math.sin(i*1.3)*0.7);
+    s.position.set(-50+i*2.3, 0.12, 6+Math.sin(i*0.8)*3);
     s.receiveShadow = true;
     scene.add(s);
   }
@@ -119,7 +119,7 @@ for(let i=0;i<8;i++){
     b.position.set(j*2.5-n*1.15+Math.random(), Math.random()*0.9, Math.random()*1.8-0.9);
     g.add(b);
   }
-  g.position.set(Math.random()*140-70, 28+Math.random()*10, Math.random()*140-70);
+  g.position.set(Math.random()*WORLD_SIZE*2-WORLD_SIZE, 28+Math.random()*10, Math.random()*WORLD_SIZE*2-WORLD_SIZE);
   g.userData.speed = 0.012+Math.random()*0.02;
   clouds.push(g); scene.add(g);
 }
@@ -167,8 +167,8 @@ let fireflies, fireflyBase=[];
   const stemM = M(0x3f8f3f);
   for(let i=0;i<46;i++){
     let x,z;
-    do{ x=Math.random()*70-35; z=Math.random()*70-35; }
-    while(Math.abs(x)<24 && Math.abs(z)<20);            // keep off the farm beds
+    do{ x=Math.random()*WORLD_SIZE*1.8-WORLD_SIZE*0.9; z=Math.random()*WORLD_SIZE*1.8-WORLD_SIZE*0.9; }
+    while(Math.abs(x)<42 && Math.abs(z)<48);            // keep off the farm fields
     if(Math.hypot(x+24, z-20)<7.5) continue;            // keep out of pond
     const stem=new THREE.Mesh(stemG, stemM); stem.position.set(x,0.4,z);
     const head=new THREE.Mesh(headG, M(flowerColors[i%flowerColors.length]));
@@ -177,12 +177,12 @@ let fireflies, fireflyBase=[];
   }
   const tuftG = new THREE.ConeGeometry(0.16,0.6,4);
   const tuftM = M(0x46a832);
-  const tufts = new THREE.InstancedMesh(tuftG, tuftM, 90);
+  const tufts = new THREE.InstancedMesh(tuftG, tuftM, 320);
   const m = new THREE.Matrix4();
-  for(let i=0;i<90;i++){
+  for(let i=0;i<320;i++){
     let x,z;
-    do{ x=Math.random()*72-36; z=Math.random()*72-36; }
-    while(Math.abs(x)<24 && Math.abs(z)<20);
+    do{ x=Math.random()*WORLD_SIZE*1.8-WORLD_SIZE*0.9; z=Math.random()*WORLD_SIZE*1.8-WORLD_SIZE*0.9; }
+    while(Math.abs(x)<42 && Math.abs(z)<48);
     m.setPosition(x,0.3,z);
     tufts.setMatrixAt(i,m);
   }
@@ -218,5 +218,8 @@ function makeTree(x,z){
   g.position.set(x,0,z);
   scene.add(g);
 }
-makeTree(-31, 27); makeTree(31, 27); makeTree(-31, -27); makeTree(31, -27); makeTree(0, -30);
+for(let i=0;i<16;i++){
+  const a = i/16*Math.PI*2, r = 58+Math.random()*38;
+  makeTree(Math.cos(a)*r, Math.sin(a)*r);
+}
 

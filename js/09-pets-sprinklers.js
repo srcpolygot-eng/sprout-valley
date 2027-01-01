@@ -2,7 +2,7 @@
 /* ================= SPRINKLERS & PETS ================= */
 
 /* ---- Sprinkler meshes (blocky, built from primitives) ---- */
-const sprinklerMeshes = new Array(PLOT_COUNT).fill(null);
+const sprinklerMeshes = new Array(MAX_PLOTS).fill(null);
 
 function buildSprinklerMesh(kind){
   const g = new THREE.Group();
@@ -51,8 +51,8 @@ function buySprinkler(key){
   if(!def) return;
   if(state.level < def.lvl){ banner("🔒 Reach level "+def.lvl+" to buy the "+def.name); sfx.locked(); return; }
   if(state.coins < def.cost){ banner("Not enough coins — "+def.name+" costs 🪙 "+fmt(def.cost)); sfx.locked(); return; }
-  const slot = state.sprinklers.findIndex(v => !v);
-  if(slot < 0){ banner("All 12 plots already have sprinklers!"); sfx.locked(); return; }
+  const slot = state.sprinklers.findIndex((v,i) => !v && i < state.plots.length);
+  if(slot < 0){ banner("Every plot already has a sprinkler!"); sfx.locked(); return; }
   state.coins -= def.cost;
   state.sprinklers[slot] = key;
   spawnSprinklerMesh(slot);
@@ -65,7 +65,7 @@ function buySprinkler(key){
 let sprinklerTimer = 0;
 function sprinklerTick(){
   let wateredAny = false;
-  for(let i=0;i<PLOT_COUNT;i++){
+  for(let i=0;i<state.plots.length;i++){
     const kind = state.sprinklers[i];
     if(!kind) continue;
     const def = SPRINKLERS[kind];
@@ -84,7 +84,7 @@ function sprinklerTick(){
 setInterval(()=>{ if(gameStarted) sprinklerTick(); }, 2000);
 
 function updateSprinklers(dt, t){
-  for(let i=0;i<PLOT_COUNT;i++){
+  for(let i=0;i<state.plots.length;i++){
     const mesh = sprinklerMeshes[i];
     if(!mesh) continue;
     const kind = state.sprinklers[i];
@@ -230,7 +230,7 @@ function updatePets(dt, t){
 
 /* Rebuild meshes from loaded save (called at game start) */
 function restoreSprinklersAndPets(){
-  for(let i=0;i<PLOT_COUNT;i++) spawnSprinklerMesh(i);
+  for(let i=0;i<state.plots.length;i++) spawnSprinklerMesh(i);
   // remove existing pet entities (new game) then spawn from state
   petEntities.splice(0).forEach(e=>scene.remove(e.group));
   state.pets.forEach(key=>spawnPetEntity(key));

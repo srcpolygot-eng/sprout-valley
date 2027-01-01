@@ -191,3 +191,16 @@
   .dealHead { margin:12px 4px 6px; font-weight:900; font-size:14px; color:#ffe9a8; text-shadow:0 1px 3px rgba(0,0,0,.4); }
   .dealHead:first-of-type { margin-top:4px; }
   .mktNote { background:rgba(20,45,70,.55); border:1px solid rgba(140,200,255,.25); border-radius:12px; padding:10px 12px; font-size:12.5px; line-height:1.55; color:#d8ecff; margin-bottom:6px; }
+
+  /* ---------- virtual joystick ---------- */
+  #joyBase {
+    position:fixed; z-index:40; width:104px; height:104px; border-radius:50%;
+    background:rgba(255,255,255,.14); border:2px solid rgba(255,255,255,.35);
+    display:none; touch-action:none;
+  }
+  #joyBase.on { display:block; }
+  #joyKnob {
+    position:absolute; left:50%; top:50%; width:46px; height:46px; margin:-23px 0 0 -23px;
+    border-radius:50%; background:rgba(255,255,255,.55); box-shadow:0 2px 8px rgba(0,0,0,.35);
+  }
+  .landItem { border:1px solid rgba(139,233,72,.4) !important; }

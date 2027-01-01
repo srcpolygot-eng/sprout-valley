@@ -17,17 +17,20 @@ function refreshPlotVisual(i){
   }
   const c = CROPS[p.seed], prog = plotProgress(p);
   if(prog >= 1){
-    drawSign(sign, [{t:c.emoji+" READY!", c:"#8be948", f:"bold 36px sans-serif"},{t:"tap to harvest", c:"#e8f5d8", f:"26px sans-serif"}]);
+    const mutTag = (p.muts&&p.muts.length) ? " "+(p.muts.map(k=>MUTATIONS[k]?MUTATIONS[k].emoji:"").join("")) : "";
+    drawSign(sign, [{t:c.emoji+mutTag+" READY! x"+mutMult(p), c:"#8be948", f:"bold 34px sans-serif"},{t:"tap to harvest", c:"#e8f5d8", f:"26px sans-serif"}]);
   } else {
     const left = Math.ceil((p.plantedAt+p.growMs-Date.now())/1000);
-    drawSign(sign, [{t:c.emoji+" "+Math.floor(prog*100)+"%", c:"#fff", f:"bold 34px sans-serif"},{t:left+"s left"+(p.watered?" 💧":""), c:"#9fd8ff", f:"26px sans-serif"}]);
+    const mutTag = (p.muts&&p.muts.length) ? " "+(p.muts.map(k=>MUTATIONS[k]?MUTATIONS[k].emoji:"").join(""))+" x"+mutMult(p) : "";
+    drawSign(sign, [{t:c.emoji+" "+Math.floor(prog*100)+"%", c:"#fff", f:"bold 34px sans-serif"},{t:left+"s left"+(p.watered?" 💧":"")+mutTag, c:"#9fd8ff", f:"26px sans-serif"}]);
   }
 }
 function spawnCropMesh(i){
   clearCropMesh(i);
   const p = state.plots[i];
   if(!p.seed || !p.unlocked) return;
-  const mesh = buildCropMesh(p.seed, p.mutated);
+  const tm = topMut(p);
+  const mesh = buildCropMesh(p.seed, p.mutated, tm ? MUTATIONS[tm].color : undefined);
   cropSlots[i].add(mesh);
   plotGroups[i].mesh = mesh;
 }
@@ -37,6 +40,41 @@ function clearCropMesh(i){
 }
 
 const popAnims = [];
+/* ================= MUTATION SYSTEM ================= */
+function mutMult(p){
+  let m = 1;
+  (p.muts||[]).forEach(k=>{ if(MUTATIONS[k]) m *= MUTATIONS[k].mult; });
+  return m;
+}
+function topMut(p){
+  let best = null, bm = 0;
+  (p.muts||[]).forEach(k=>{ if(MUTATIONS[k] && MUTATIONS[k].mult > bm){ bm = MUTATIONS[k].mult; best = k; } });
+  return best;
+}
+function rollMutKey(){
+  const keys = Object.keys(MUTATIONS).filter(k=>MUTATIONS[k].weight>0);
+  let total = 0; keys.forEach(k=>total += MUTATIONS[k].weight);
+  let r = Math.random()*total;
+  for(const k of keys){ r -= MUTATIONS[k].weight; if(r<=0) return k; }
+  return keys[0];
+}
+function dexCount(k){ return (state.dex && state.dex.muts && state.dex.muts[k]) || 0; }
+function addMut(p, key, silent){
+  if(!key || !MUTATIONS[key]) return null;
+  if(!Array.isArray(p.muts)) p.muts = [];
+  if(p.muts.includes(key) || p.muts.length >= MUT_MAX) return null;
+  p.muts.push(key);
+  p.mutated = true;
+  state.dex.muts[key] = (state.dex.muts[key]||0)+1;
+  if(!silent){
+    const def = MUTATIONS[key];
+    banner(def.emoji+" "+def.name.toUpperCase()+"! This crop is now worth x"+mutMult(p));
+    addLog("Mutation: "+def.emoji+" "+def.name);
+  }
+  return key;
+}
+function refreshPlotVisualMuts(i){ refreshPlotVisual(i); }
+
 function clickPlot(i){
   if(!gameStarted) return;
   const p = state.plots[i];
@@ -51,14 +89,15 @@ function clickPlot(i){
     state.coins -= c.cost;
     p.seed = key;
     p.plantedAt = Date.now();
-    p.mutated = Math.random() < mutationChance();
+    p.muts = [];
+    p.mutated = false;
     p.watered = false;
     let growMs = c.growMs;
-    if(weather && weather.type==="rain" && Date.now()<weather.until) growMs *= 0.5;
+    if(weather && Date.now()<weather.until && WEATHER_EVENTS[weather.type]) growMs *= WEATHER_EVENTS[weather.type].growMult;
     growMs /= petBoost("growBonus");
     p.growMs = growMs;
+    if(Math.random() < mutationChance()) addMut(p, rollMutKey());
     if(p.mutated){
-      banner("✨ MUTATION! This "+c.name+" will be worth "+MUT_MULT+"x!");
       const pos = new THREE.Vector3(); plotGroups[i].group.getWorldPosition(pos);
       burstSparkles(pos.x, 2.5, pos.z, 0xffd94d);
     }
@@ -71,21 +110,26 @@ function clickPlot(i){
     const prog = plotProgress(p);
     if(prog >= 1){
       const c = CROPS[p.seed];
-      const qty = p.mutated ? MUT_MULT : 1;
-      if(p.mutated) state.invM[p.seed] = (state.invM[p.seed]||0) + 1;
-      else state.inv[p.seed] = (state.inv[p.seed]||0) + 1;
-      state.harvested += qty;
+      const mm = mutMult(p);
+      if(p.mutated){
+        const mk = topMut(p) || "prime";
+        state.invM[p.seed] = state.invM[p.seed] || {};
+        state.invM[p.seed][mk] = (state.invM[p.seed][mk]||0) + 1;
+      } else {
+        state.inv[p.seed] = (state.inv[p.seed]||0) + 1;
+      }
+      state.harvested += 1;
       gainXP(c.xp);
       questEvent("harvest", 1, p.seed);
       questEvent("harvest", 1);          // "any kind" quests
-      addLog("Harvested "+c.emoji+" "+c.name+(p.mutated?" ✨x"+MUT_MULT:""));
+      addLog("Harvested "+c.emoji+" "+c.name+(p.mutated ? " "+(p.muts||[]).map(k=>MUTATIONS[k]?MUTATIONS[k].emoji:"").join("")+" x"+mm : ""));
       const mesh = plotGroups[i].mesh;
       if(mesh){
         popAnims.push({ mesh, t:0 });
         const pos = new THREE.Vector3(); plotGroups[i].group.getWorldPosition(pos);
-        burstSparkles(pos.x, 2, pos.z, p.mutated?0xffd94d:0x8be948);
+        burstSparkles(pos.x, 2, pos.z, p.mutated ? ((MUTATIONS[topMut(p)]||{}).color||0xffd94d) : 0x8be948);
       }
-      p.seed=null; p.mutated=false; p.watered=false;
+      p.seed=null; p.mutated=false; p.muts=[]; p.watered=false;
       setTimeout(()=>{ clearCropMesh(i); }, 350);
       sfx.harvest();
     } else if(!p.watered){
@@ -105,26 +149,33 @@ function clickPlot(i){
 
 function sellItem(key){
   const have = state.inv[key]||0;
-  const mutQty0 = state.invM[key]||0;
-  if(have<=0 && mutQty0<=0) return;
+  const muts = state.invM[key]||{};
+  const mutTotal = Object.values(muts).reduce((a,b)=>a+b,0);
+  if(have<=0 && mutTotal<=0) return;
   const c = CROPS[key];
   const unit = Math.floor(c.sell * marketMult(key) * petBoost("sellBonus"));
-  const mutQty = state.invM[key]||0;
-  const mutUnit = Math.floor(unit * MUT_MULT);
-  const earned = have * unit + mutQty * mutUnit;
-  state.inv[key] = 0; state.invM[key] = 0;
+  let earned = have * unit;
+  for(const mk in muts){
+    const mdef = MUTATIONS[mk]; if(!mdef) continue;
+    earned += muts[mk] * Math.floor(unit * mdef.mult);
+  }
+  state.inv[key] = 0; state.invM[key] = {};
   gainCoins(earned);
-  addLog("Sold "+have+"x "+c.emoji+" "+c.name+" for 🪙 "+fmt(earned));
+  addLog("Sold "+(have+mutTotal)+"x "+c.emoji+" "+c.name+" for 🪙 "+fmt(earned));
   renderHUD(); renderPanel(); saveGame();
   sfx.sell();
 }
 function sellAll(){
   let total=0, items=0;
-  for(const k in state.inv){
+  const keys = new Set([...Object.keys(state.inv), ...Object.keys(state.invM||{})]);
+  for(const k of keys){
     const qty = state.inv[k]||0;
     const unit = Math.floor(CROPS[k].sell*marketMult(k)*petBoost("sellBonus"));
-    const mutQty = state.invM[k]||0;
-    if(qty>0){ total += qty*unit + mutQty*unit*MUT_MULT; items += qty + mutQty; state.inv[k]=0; state.invM[k]=0; }
+    const muts = (state.invM&&state.invM[k])||{};
+    let sub = qty*unit;
+    for(const mk in muts){ const mdef = MUTATIONS[mk]; if(mdef) sub += muts[mk]*Math.floor(unit*mdef.mult); }
+    const mutTotal = Object.values(muts).reduce((a,b)=>a+b,0);
+    if(qty>0 || mutTotal>0){ total += sub; items += qty + mutTotal; state.inv[k]=0; state.invM[k]={}; }
   }
   if(items===0){ banner("Your barn is empty — harvest some crops first!"); return; }
   gainCoins(total);
@@ -146,11 +197,18 @@ function maybeWeather(){
       makeRain();
       banner(ev.emoji+" "+ev.name+"! "+ev.desc);
       addLog(ev.name+" started "+ev.emoji);
-      state.plots.forEach((p,i)=>{ if(p.seed && plotProgress(p)<1){ p.growMs *= ev.growMult; refreshPlotVisual(i); } });
     } else {
       banner(ev.emoji+" "+ev.name+"! "+ev.desc);
       addLog(ev.name+" "+ev.emoji);
     }
+    state.plots.forEach((p,i)=>{
+      if(!p.seed || plotProgress(p)>=1) return;
+      if(ev.growMult !== 1){ p.growMs = Math.max(3000, p.growMs * ev.growMult); }
+      if(ev.mut && Math.random() < 0.5){
+        if(addMut(p, ev.mut)){ spawnCropMesh(i); const wp=plotGroups[i].worldPos; burstSparkles(wp.x, 2.5, wp.z, MUTATIONS[ev.mut].color); }
+      }
+      refreshPlotVisual(i);
+    });
     renderWeather();
     setTimeout(()=>{
       weather=null;
@@ -166,15 +224,18 @@ setInterval(()=>{
   if(!weather || weather.type!=="storm" || !gameStarted) return;
   if(Math.random()<0.3){
     // find a growing crop and mutate it
-    const growing = state.plots.map((p,i)=>({p,i})).filter(x=>x.p.seed && plotProgress(x.p)<1 && !x.p.mutated);
+    const growing = state.plots.map((p,i)=>({p,i})).filter(x=>x.p.seed && plotProgress(x.p)<1 && x.p.muts && x.p.muts.length<MUT_MAX);
     if(growing.length){
       const pick = growing[Math.floor(Math.random()*growing.length)];
-      pick.p.mutated = true;
-      banner("⚡ LIGHTNING! A crop just mutated — it'll sell for "+MUT_MULT+"x!");
-      addLog("⚡ Lightning mutated a "+CROPS[pick.p.seed].emoji);
-      sfx.level();
-      refreshPlotVisual(pick.i);
-      spawnCropMesh(pick.i);
+      const got = addMut(pick.p, "shocktouched");
+      if(got){
+        banner("⚡ LIGHTNING! A "+CROPS[pick.p.seed].emoji+" got SHOCKED — x"+mutMult(pick.p)+"!");
+        addLog("⚡ Lightning shocked a "+CROPS[pick.p.seed].emoji);
+        sfx.level();
+        refreshPlotVisual(pick.i);
+        spawnCropMesh(pick.i);
+        const wp=plotGroups[pick.i].worldPos; burstSparkles(wp.x, 3, wp.z, 0xfff06e);
+      }
     }
   }
 }, 4000);

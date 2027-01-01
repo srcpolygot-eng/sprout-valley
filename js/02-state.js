@@ -3,13 +3,16 @@
 const defaultState = () => ({
   coins:50, xp:0, level:1, harvested:0, earnedTotal:0,
   selectedSeed:"carrot",
-  plots:Array.from({length:START_PLOTS},()=>({ unlocked:true, seed:null, plantedAt:0, mutated:false, watered:false, growMs:0 })),
+  plots:Array.from({length:START_PLOTS},()=>({ unlocked:true, seed:null, plantedAt:0, mutated:false, muts:[], watered:false, growMs:0 })),
   inv:{}, invM:{},
   quests:pickQuests(3),
   market:{ mult:{}, nextUpdate:Date.now()+MARKET_EVERY_MS },
   counters:{ planted:0, watered:0 },
   sprinklers:Array(MAX_PLOTS).fill(null),
   pets:[],
+  gear:{ fert:0, spray:0, charm:0 },
+  charmUntil:0,
+  dex:{ muts:{} },
   playerX:0, playerZ:0,       // player position in world
   seenMenu:false,
 });
@@ -42,6 +45,7 @@ const plotWorldPos = idx => {
 const mutationChance = () => {
   let base = MUTATION_CHANCE;
   if(weather && Date.now()<weather.until && WEATHER_EVENTS[weather.type]) base *= WEATHER_EVENTS[weather.type].mutMult;
+  if(Date.now() < (state.charmUntil||0)) base *= 2;
   return base * petBoost("mut");
 };
 /* petBoost(kind): kind = "mut" | "sellBonus" | "growBonus" — multiplier from adopted pets */

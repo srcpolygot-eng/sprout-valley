@@ -19,6 +19,7 @@ function openPanel(tab){
     if(panelTab==="shop") $("tabShop").classList.add("active");
     if(panelTab==="sell") $("tabSell").classList.add("active");
     if(panelTab==="deals") $("tabDeals").classList.add("active");
+    if(panelTab==="gear") $("tabGear").classList.add("active");
     if(panelTab==="quest") $("tabQuest").classList.add("active");
     if(panelTab==="log")  $("tabLog").classList.add("active");
     sfx.click();
@@ -84,18 +85,26 @@ function renderPanel(){
     let any=false;
     for(const key in CROPS){
       const qty = state.inv[key]||0;
-      const mutQty = state.invM[key]||0;
-      if(qty<=0 && mutQty<=0) continue;
+      const muts = state.invM[key]||{};
+      const mutTotal = Object.values(muts).reduce((a,b)=>a+b,0);
+      if(qty<=0 && mutTotal<=0) continue;
       any=true;
       const c=CROPS[key];
       const unit = Math.floor(c.sell*marketMult(key)*petBoost("sellBonus"));
       const m = marketMult(key);
       const mIco = m>=1.15?"📈":(m<=0.85?"📉":"➡️");
-      const amtTxt = "x"+qty+(mutQty?" + ✨x"+mutQty:"")+" · "+mIco+" 🪙 "+fmt(unit)+" each"+(mutQty?" · ✨ "+fmt(unit*MUT_MULT):"");
+      let sub=qty*unit;
+      let mutTxt="";
+      for(const mk in muts){
+        const mdef=MUTATIONS[mk]; if(!mdef||!muts[mk]) continue;
+        const mu=Math.floor(unit*mdef.mult);
+        sub += muts[mk]*mu;
+        mutTxt += ` · ${mdef.emoji}x${muts[mk]} @🪙${fmt(mu)}`;
+      }
       html += `<div class="sellRow">
         <span class="emoji">${c.emoji}</span>
-        <span class="info"><span class="nm">${c.name}</span><br><span class="amt">${amtTxt}</span></span>
-        <button class="sellBtn" data-sell="${key}">Sell all (+🪙 ${fmt(qty*unit + mutQty*unit*MUT_MULT)})</button>
+        <span class="info"><span class="nm">${c.name}</span><br><span class="amt">x${qty}${mutTxt?" + muts":""} · ${mIco} 🪙 ${fmt(unit)} each${mutTxt}</span></span>
+        <button class="sellBtn" data-sell="${key}">Sell all (+🪙 ${fmt(sub)})</button>
       </div>`;
     }
     if(!any) html += `<div class="empty">Barn is empty 🌾<br>Harvest crops from your garden and they'll appear here to sell.</div>`;
@@ -124,6 +133,34 @@ function renderPanel(){
         <span class="price">🪙 ${fmt(sp.cost)}</span>
       </button>`;
     }
+    html += `<div class="dealHead">🥚 Pet Eggs</div>`;
+    for(const key in EGGS){
+      const eg = EGGS[key];
+      const locked = state.level < eg.lvl;
+      const names = Object.keys(eg.weights).map(k=>PETS[k]?PETS[k].emoji:"?").join(" ");
+      html += `<button class="shopItem ${locked?'locked':''}" data-egg="${key}">
+        <span class="emoji">${eg.emoji}</span>
+        <span class="info">
+          <span class="nm">${eg.name}</span><br>
+          <span class="meta">${locked ? "🔒 Level "+eg.lvl : "Hatch a random pet: "+names}</span>
+        </span>
+        <span class="price">🪙 ${fmt(eg.cost)}</span>
+      </button>`;
+    }
+    html += `<div class="dealHead">🧪 Gear</div>`;
+    for(const key in GEAR){
+      const gr = GEAR[key];
+      const locked = state.level < gr.lvl;
+      const owned = (state.gear&&state.gear[key])||0;
+      html += `<button class="shopItem ${locked?'locked':''}" data-gear="${key}">
+        <span class="emoji">${gr.emoji}</span>
+        <span class="info">
+          <span class="nm">${gr.name}</span><br>
+          <span class="meta">${locked ? "🔒 Level "+gr.lvl : gr.desc+" · owned: "+owned}</span>
+        </span>
+        <span class="price">🪙 ${fmt(gr.cost)}</span>
+      </button>`;
+    }
     html += `<div class="dealHead">🐾 Pets (${state.pets.length}/${PET_MAX})</div>`;
     for(const key in PETS){
       const pt = PETS[key];
@@ -141,6 +178,8 @@ function renderPanel(){
     body.innerHTML = html;
     body.querySelectorAll("[data-sprk]").forEach(btn=>btn.addEventListener("click", ()=>buySprinkler(btn.dataset.sprk)));
     body.querySelectorAll("[data-pet]").forEach(btn=>btn.addEventListener("click", ()=>buyPet(btn.dataset.pet)));
+    body.querySelectorAll("[data-egg]").forEach(btn=>btn.addEventListener("click", ()=>buyEgg(btn.dataset.egg)));
+    body.querySelectorAll("[data-gear]").forEach(btn=>btn.addEventListener("click", ()=>buyGear(btn.dataset.gear)));
   }
   else if(panelTab==="quest"){
     $("panelTitle").textContent="📜 Quests";
@@ -157,6 +196,40 @@ function renderPanel(){
     });
     body.innerHTML = html;
   }
+  else if(panelTab==="gear"){
+    $("panelTitle").textContent="🎒 Gear & Dex";
+    let html = `<div class="dealHead">🎒 Your Gear</div>`;
+    let anyGear=false;
+    for(const key in GEAR){
+      const n = (state.gear&&state.gear[key])||0;
+      if(n<=0) continue;
+      anyGear=true;
+      const gr=GEAR[key];
+      html += `<div class="sellRow">
+        <span class="emoji">${gr.emoji}</span>
+        <span class="info"><span class="nm">${gr.name}</span><br><span class="amt">x${n} · ${gr.desc}</span></span>
+        <button class="sellBtn" data-use="${key}">Use</button>
+      </div>`;
+    }
+    if(!anyGear) html += `<div class="empty">No gear yet — buy tonics, sprays & charms in the DEALS shop.</div>`;
+    if(state.charmUntil > Date.now()){
+      const left = Math.ceil((state.charmUntil-Date.now())/1000);
+      html += `<div class="mktNote">🍀 Lucky Charm active — mutation chance x2 for ${left}s more!</div>`;
+    }
+    const dexTotal = Object.keys(MUTATIONS).filter(k=>MUTATIONS[k].weight>0).length;
+    html += `<div class="dealHead">✨ Mutation Dex (${Object.keys(state.dex.muts).length}/${dexTotal})</div>`;
+    for(const key in MUTATIONS){
+      const md = MUTATIONS[key];
+      if(md.weight<=0) continue;
+      const found = dexCount(key);
+      html += `<div class="dexRow ${found?'found':''}">
+        <span>${md.emoji} <b>${md.name}</b></span>
+        <span class="dexMeta">x${md.mult} value · ${found?("found x"+found):"not yet"}</span>
+      </div>`;
+    }
+    body.innerHTML = html;
+    body.querySelectorAll("[data-use]").forEach(btn=>btn.addEventListener("click", ()=>useGear(btn.dataset.use)));
+  }
   else {
     $("panelTitle").textContent="📒 Log";
     body.innerHTML = logs.length ? logs.map(l=>`<div class="logLine">${l}</div>`).join("") : `<div class="empty">No activity yet.</div>`;
@@ -165,6 +238,7 @@ function renderPanel(){
 $("tabShop").addEventListener("click", ()=>openPanel("shop"));
 $("tabSell").addEventListener("click", ()=>openPanel("sell"));
 $("tabDeals").addEventListener("click", ()=>openPanel("deals"));
+$("tabGear").addEventListener("click", ()=>openPanel("gear"));
 $("tabQuest").addEventListener("click", ()=>openPanel("quest"));
 $("tabLog").addEventListener("click", ()=>openPanel("log"));
 $("panelClose").addEventListener("click", ()=>openPanel(panelTab));

@@ -24,10 +24,48 @@ const DAY_LENGTH_MS = 150000;           // full day/night cycle: 2.5 min
 const MARKET_EVERY_MS = 60000;
 /* ================= WEATHER EVENTS ================= */
 const WEATHER_EVENTS = {
-  rain:     { name:"Rain",       emoji:"🌧️", dur:18000, mutMult:1,   growMult:0.5, desc:"Growing crops are 50% faster" },
-  sun:      { name:"Sunshine",   emoji:"☀️", dur:18000, mutMult:2,   growMult:1,   desc:"Mutation chance doubled" },
-  storm:    { name:"Thunderstorm", emoji:"⛈️", dur:22000, mutMult:1.5, growMult:0.7, desc:"Lightning may mutate crops!" },
-  rainbow:  { name:"Rainbow",    emoji:"🌈", dur:15000, mutMult:3,   growMult:1,   desc:"Triple mutation chance!" },
+  rain:     { name:"Rain",         emoji:"🌧️", dur:18000, mutMult:1,   growMult:0.5, mut:"wet",         desc:"Crops grow 50% faster & turn WET" },
+  sun:      { name:"Sunshine",     emoji:"☀️", dur:18000, mutMult:2,   growMult:1,   mut:null,          desc:"Mutation chance doubled" },
+  storm:    { name:"Thunderstorm", emoji:"⛈️", dur:22000, mutMult:1.5, growMult:0.7, mut:"shocktouched", desc:"Lightning SHOCKS crops (4x)!" },
+  rainbow:  { name:"Rainbow",      emoji:"🌈", dur:15000, mutMult:3,   growMult:1,   mut:null,          desc:"Triple mutation chance!" },
+  frost:    { name:"Frost",        emoji:"❄️", dur:18000, mutMult:1.5, growMult:0.8, mut:"chilled",     desc:"Crops turn CHILLED (2x)" },
+  gale:     { name:"Gale",         emoji:"🌪️", dur:16000, mutMult:1.5, growMult:1.2, mut:"windstruck",  desc:"Wind turns crops WINDSTRUCK (2x)" },
+  beeswarm: { name:"Bee Swarm",    emoji:"🐝", dur:16000, mutMult:2,   growMult:1,   mut:"pollinated",  desc:"Bees POLLINATE crops (3x)" },
+  sandstorm:{ name:"Sandstorm",    emoji:"🏜️", dur:16000, mutMult:1.5, growMult:0.9, mut:"sandy",       desc:"Sand turns crops SANDY (3x)" },
+  bloodmoon:{ name:"Blood Moon",   emoji:"🌙", dur:20000, mutMult:2.5, growMult:1,   mut:"moonlit",     desc:"Night magic: MOONLIT crops (2x)" },
+};
+
+/* ================= CROP MUTATIONS (stack, multiply sell value) ================= */
+const MUTATIONS = {
+  wet:         { name:"Wet",         emoji:"💧", mult:2,  color:0x4fa9e0, weight:30 },
+  chilled:     { name:"Chilled",     emoji:"❄️", mult:2,  color:0x9fd8ff, weight:22 },
+  moonlit:     { name:"Moonlit",     emoji:"🌙", mult:2,  color:0x8f7aff, weight:20 },
+  windstruck:  { name:"Windstruck",  emoji:"🌪️", mult:2,  color:0xcfe8ff, weight:20 },
+  pollinated:  { name:"Pollinated",  emoji:"🐝", mult:3,  color:0xffd94d, weight:14 },
+  sandy:       { name:"Sandy",       emoji:"🏜️", mult:3,  color:0xd8b878, weight:12 },
+  shocktouched:{ name:"Shocked",     emoji:"⚡", mult:4,  color:0xfff06e, weight:8  },
+  sparkling:   { name:"Sparkling",   emoji:"✨", mult:5,  color:0xe8e8ff, weight:5  },
+  gilded:      { name:"Gilded",      emoji:"🏆", mult:20, color:0xffc93e, weight:1.5 },
+  prismatic:   { name:"Prismatic",   emoji:"🌈", mult:50, color:0xff8fd0, weight:0.3 },
+  prime:       { name:"Prime",       emoji:"✨", mult:3,  color:0xffd94d, weight:0 },
+};
+const MUT_MAX = 3;
+
+/* ================= PET EGGS (hatch random pets) ================= */
+const EGGS = {
+  garden: { name:"Garden Egg", emoji:"🥚", cost:600,  lvl:3,
+            weights:{ chick:34, doggo:26, bunny:14, fox:8, bee:18 } },
+  rare:   { name:"Rare Egg",   emoji:"🪺", cost:2400, lvl:6,
+            weights:{ chick:14, doggo:22, bunny:18, fox:18, bee:16, owl:12 } },
+  mythic: { name:"Mythic Egg", emoji:"🌟", cost:9000, lvl:12,
+            weights:{ chick:10, doggo:10, fox:16, bunny:12, bee:14, owl:22, dragon:16 } },
+};
+
+/* ================= GEAR (consumables) ================= */
+const GEAR = {
+  fert:  { name:"Growth Tonic",   emoji:"🧪", cost:250, lvl:3, desc:"Instantly shaves 30s off every growing crop." },
+  spray: { name:"Mutation Spray", emoji:"🧴", cost:400, lvl:5, desc:"Sprays your nearest growing crop with a random mutation." },
+  charm: { name:"Lucky Charm",    emoji:"🍀", cost:900, lvl:7, desc:"Doubles mutation chance for 60 seconds." },
 };
 
 /* ================= SPRINKLERS & PETS ================= */
@@ -46,8 +84,14 @@ const PETS = {
            desc:"+5% mutation & +10% sell price." },
   bunny: { name:"Swift Bunny",   emoji:"🐇", cost:2500, lvl:9, mut:0, sellBonus:0, growBonus:0.15,
            desc:"Crops grow 15% faster." },
+  bee:    { name:"Pollinator Bee", emoji:"🐝", cost:0, lvl:0, mut:0.08, sellBonus:0, growBonus:0, eggOnly:true,
+            desc:"+8% mutation chance (egg only)." },
+  owl:    { name:"Moon Owl",       emoji:"🦉", cost:0, lvl:0, mut:0.05, sellBonus:0, growBonus:0.10, eggOnly:true,
+            desc:"+5% mutation & +10% growth (egg only)." },
+  dragon: { name:"Valley Dragon",  emoji:"🐲", cost:0, lvl:0, mut:0.10, sellBonus:0.15, growBonus:0.10, eggOnly:true,
+            desc:"+10% mutation, +15% sell & +10% growth (egg only)." },
 };
-const PET_MAX = 3;
+const PET_MAX = 5;
 
 const SAVE_KEY = "sprout-valley-3d-save-v2";
 

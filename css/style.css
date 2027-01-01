@@ -204,3 +204,8 @@
     border-radius:50%; background:rgba(255,255,255,.55); box-shadow:0 2px 8px rgba(0,0,0,.35);
   }
   .landItem { border:1px solid rgba(139,233,72,.4) !important; }
+
+  /* ---------- mutation dex ---------- */
+  .dexRow { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-radius:10px; margin-bottom:5px; background:rgba(255,255,255,.06); color:#9ab0c8; font-size:13px; }
+  .dexRow.found { background:rgba(139,233,72,.12); color:#e8f5d8; }
+  .dexMeta { font-size:11.5px; opacity:.85; }

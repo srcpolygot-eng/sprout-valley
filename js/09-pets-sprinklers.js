@@ -138,6 +138,44 @@ function buildPetMesh(key){
       const leg = box(0.14,0.4,0.14,0x8a4513); leg.position.set(ox,0.2,oz); g.add(leg);
     });
   }
+  else if(key==="bee"){
+    const body = box(0.55,0.5,0.7,0xffd94d); body.position.y=0.7; g.add(body);
+    const stripe = box(0.58,0.18,0.72,0x2a2a2a); stripe.position.y=0.7; g.add(stripe);
+    const head = box(0.4,0.4,0.4,0x3a3a3a); head.position.set(0,1.05,0.25); g.add(head);
+    const wingL = new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.3), new THREE.MeshBasicMaterial({color:0xd8f0ff, side:THREE.DoubleSide, transparent:true, opacity:0.7}));
+    wingL.position.set(-0.35,1.0,0); wingL.rotation.y=Math.PI/2; g.add(wingL);
+    const wingR = wingL.clone(); wingR.position.x=0.35; g.add(wingR);
+    g.userData.wingL=wingL; g.userData.wingR=wingR;
+    g.userData.fly = true;
+  }
+  else if(key==="owl"){
+    const body = box(0.7,0.85,0.6,0x8a7a5a); body.position.y=0.75; g.add(body);
+    const head = box(0.6,0.5,0.55,0x9a8a6a); head.position.y=1.4; g.add(head);
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.09,8,6), M(0xffd94d,{emissive:0x886600,emissiveIntensity:0.6}));
+    eyeL.position.set(-0.15,1.45,0.28); g.add(eyeL);
+    const eyeR = eyeL.clone(); eyeR.position.x=0.15; g.add(eyeR);
+    const beak = box(0.12,0.16,0.14,0xff9d2e); beak.position.set(0,1.32,0.3); g.add(beak);
+    const wingL2 = box(0.15,0.6,0.5,0x7a6a4a); wingL2.position.set(-0.42,0.8,0); g.add(wingL2);
+    const wingR2 = wingL2.clone(); wingR2.position.x=0.42; g.add(wingR2);
+    g.userData.wingL=wingL2; g.userData.wingR=wingR2;
+    g.userData.fly = true;
+  }
+  else if(key==="dragon"){
+    const body = box(1.2,0.7,0.8,0x3aaf5a); body.position.y=0.85; g.add(body);
+    const neck = box(0.4,0.5,0.4,0x4abf6a); neck.position.set(0.7,1.25,0); g.add(neck);
+    const head = box(0.55,0.5,0.6,0x4abf6a); head.position.set(0.95,1.55,0); g.add(head);
+    const snout = box(0.3,0.22,0.35,0x5acf7a); snout.position.set(1.3,1.45,0); g.add(snout);
+    const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.08,0.3,4), M(0xffd94d)); hornL.position.set(0.85,1.9,0.15); g.add(hornL);
+    const hornR = hornL.clone(); hornR.position.z=-0.15; g.add(hornR);
+    const wingL3 = box(0.12,0.8,0.9,0x2a8f4a); wingL3.position.set(-0.1,1.35,0.5); wingL3.rotation.x=0.3; g.add(wingL3);
+    const wingR3 = wingL3.clone(); wingR3.position.z=-0.5; wingR3.rotation.x=-0.3; g.add(wingR3);
+    g.userData.wingL=wingL3; g.userData.wingR=wingR3;
+    const tail = box(0.25,0.25,0.9,0x3aaf5a); tail.position.set(-0.85,0.7,0); g.add(tail);
+    g.userData.tail = tail;
+    [[-0.35,0.25],[0.35,0.25],[-0.35,-0.25],[0.35,-0.25]].forEach(([ox,oz])=>{
+      const leg = box(0.18,0.5,0.18,0x2a8f4a); leg.position.set(ox,0.25,oz); g.add(leg);
+    });
+  }
   else if(key==="bunny"){
     const body = box(0.7,0.6,0.9,0xf5f0ff); body.position.y=0.55; g.add(body);
     const head = box(0.45,0.45,0.45,0xffffff); head.position.set(0,1.02,0.35); g.add(head);
@@ -197,8 +235,10 @@ function updatePets(dt, t){
     const g = e.group;
     if(e.wait > 0){
       e.wait -= dt;
-      // idle bob / hop in place
-      if(e.key==="bunny" || e.key==="chick"){
+      if(g.userData.fly){
+        g.position.y = 1.6 + Math.sin(t*3 + e.hop)*0.3;
+        if(g.userData.wingL){ const f=Math.sin(t*14+e.hop)*0.5; g.userData.wingL.rotation.z=f; g.userData.wingR.rotation.z=-f; }
+      } else if(e.key==="bunny" || e.key==="chick"){
         g.position.y = Math.abs(Math.sin(t*6 + e.hop)) * 0.18;
       }
       continue;
@@ -219,7 +259,10 @@ function updatePets(dt, t){
     g.position.x = e.x; g.position.z = e.z;
     g.rotation.y = Math.atan2(dx, dz) + Math.PI/2;
     // gait
-    if(e.key==="bunny" || e.key==="chick"){
+    if(g.userData.fly){
+      g.position.y = 1.6 + Math.sin(t*4 + e.hop)*0.5;
+      if(g.userData.wingL){ const f=Math.sin(t*22+e.hop)*0.8; g.userData.wingL.rotation.z=f; g.userData.wingR.rotation.z=-f; }
+    } else if(e.key==="bunny" || e.key==="chick"){
       g.position.y = Math.abs(Math.sin(t*9 + e.hop)) * 0.3;
     } else {
       g.position.y = Math.abs(Math.sin(t*7 + e.hop)) * 0.06;

@@ -105,7 +105,16 @@ function loadGame(){
           let keep = 0;
           while(keep < state.plots.length && state.plots[keep].unlocked && keep < MAX_PLOTS) keep++;
           state.plots = state.plots.slice(0, Math.max(START_PLOTS, keep));
-          if(!state.invM || typeof state.invM !== "object") state.invM = {};
+          state.plots.forEach(p=>{ if(!Array.isArray(p.muts)) p.muts = p.mutated ? ["prime"] : []; });
+          const oldInvM = (state.invM && typeof state.invM === "object") ? state.invM : {};
+          state.invM = {};
+          for(const k in oldInvM){
+            if(typeof oldInvM[k] === "number"){ if(oldInvM[k] > 0) state.invM[k] = { prime: oldInvM[k] }; }
+            else if(oldInvM[k] && typeof oldInvM[k] === "object") state.invM[k] = Object.assign({}, oldInvM[k]);
+          }
+          if(!state.gear || typeof state.gear !== "object") state.gear = { fert:0, spray:0, charm:0 };
+          if(typeof state.charmUntil !== "number") state.charmUntil = 0;
+          if(!state.dex || !state.dex.muts) state.dex = { muts:{} };
           const spr = Array.isArray(state.sprinklers) ? state.sprinklers : [];
           state.sprinklers = Array.from({length:MAX_PLOTS}, (_,i)=> (spr[i] && SPRINKLERS[spr[i]]) ? spr[i] : null);
           state.pets = (Array.isArray(state.pets) ? state.pets : []).filter(k => PETS[k]).slice(0, PET_MAX);

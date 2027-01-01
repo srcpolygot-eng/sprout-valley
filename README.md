@@ -24,8 +24,11 @@ Then open `http://localhost:8080`.
 - **9 crops** from Carrot (10 🪙) to Golden Rose (5,000 🪙), unlocked by level
 - **Live market** — prices shift every minute; sell high!
 - **Quests** — rotating objectives with coin rewards
-- **Weather events** — rain halves grow time, sunshine doubles mutation chance, ⛈️ thunderstorms can lightning-mutate crops, 🌈 rainbows triple mutation chance
-- **Mutations** — 8% of crops mutate for 3x value (storm lightning can trigger one instantly)
+- **Weather events (9)** — rain, sunshine, thunderstorm, rainbow, frost, gale, bee swarm, sandstorm & blood moon; each speeds growth and/or grants a specific mutation to your crops
+- **Stackable mutations (10)** — Wet 2x, Chilled 2x, Moonlit 2x, Windstruck 2x, Pollinated 3x, Sandy 3x, Shocked 4x, Sparkling 5x, Gilded 20x, Prismatic 50x — up to 3 per crop, multipliers stack
+- **Pet eggs** — Garden, Rare & Mythic eggs hatch random pets (including egg-only Bee, Owl & Dragon); pet cap raised to 5
+- **Gear** — Growth Tonic (instant -30s), Mutation Spray (apply a random mutation), Lucky Charm (2x mutations for 60s)
+- **Mutation Dex** — track every mutation you've discovered in the GEAR tab
 - **Sprinklers** 💦 — auto-water a plot every 2s so crops never wait (Basic & Golden tiers)
 - **Pets** 🐾 — adopt up to 3 farm animals that boost mutation chance, sell prices & growth
 - **PWA** — "Add to Home Screen" plays fullscreen like a native app; works offline
@@ -58,6 +61,7 @@ vercel
 │   ├── 07-ui.js            # HUD, panels, input handlers
 │   ├── 09-pets-sprinklers.js # Sprinkler & pet meshes, buying, behavior
 │   ├── 10-player.js       # Player avatar, movement, joystick, land expansion
+│   ├── 11-eggs-gear.js    # Pet eggs hatching, gear buying & using
 │   └── 08-app.js           # Orientation, start menu, PWA, boot
 ├── manifest.json           # PWA manifest (name, icons, orientation)
 ├── sw.js                   # Service worker — app-shell + CDN cache

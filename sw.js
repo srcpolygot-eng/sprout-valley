@@ -1,5 +1,5 @@
 /* Sprout Valley service worker — app-shell cache */
-const CACHE = "sprout-valley-v4";
+const CACHE = "sprout-valley-v5";
 const ASSETS = [
   "./",
   "./index.html",

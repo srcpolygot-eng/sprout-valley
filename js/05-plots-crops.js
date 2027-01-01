@@ -140,9 +140,9 @@ function burstSparkles(x,y,z,color){
 }
 
 /* ================= CROP MESHES ================= */
-function buildCropMesh(key, mutated){
+function buildCropMesh(key, mutated, mutColor){
   const g = new THREE.Group();
-  const glow = mutated ? new THREE.MeshStandardMaterial({ color:0xffd94d, emissive:0xaa8800, emissiveIntensity:0.55, roughness:0.4 }) : null;
+  const glow = mutated ? new THREE.MeshStandardMaterial({ color:mutColor||0xffd94d, emissive:mutColor||0xaa8800, emissiveIntensity:0.55, roughness:0.4 }) : null;
   const mat = c => glow || M(c);
   const stem = (h)=>{ const s=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.12,h,6), M(0x3f8f3f)); s.position.y=h/2; s.castShadow=true; return s; };
   const spot = (i)=>{ let px=((i%3)-1)*2.2, pz=(Math.floor(i/3)-0.5)*3.4+((i%2)?1:-1)*0.8; return [px,pz]; };

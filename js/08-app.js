@@ -103,7 +103,12 @@ function animate(){
     a.mesh.scale.setScalar(Math.max(0.01, 1.3 - a.t*1.3));
     a.mesh.rotation.y += dt*10;
     a.mesh.position.y = a.t*4;
-    if(a.t>0.32) popAnims.splice(i,1);
+    if(a.t>0.32){
+      // the mesh was detached from its plot slot at harvest time; remove it
+      // from whatever parent still holds it so it doesn't linger as an orphan.
+      if(a.mesh.parent) a.mesh.parent.remove(a.mesh);
+      popAnims.splice(i,1);
+    }
   }
 
   for(let i=sparkles.length-1;i>=0;i--){

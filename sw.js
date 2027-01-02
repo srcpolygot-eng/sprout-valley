@@ -1,5 +1,8 @@
-/* Sprout Valley service worker — app-shell cache */
-const CACHE = "sprout-valley-v5";
+/* Sprout Valley service worker — network-first with cache fallback.
+   Network-first means updates always reach the player; the cache is only a
+   fallback for offline. This fixes the stale-build bug where a cache-first
+   SW served an old index.html forever. */
+const CACHE = "sprout-valley-v6";
 const ASSETS = [
   "./",
   "./index.html",
@@ -26,16 +29,17 @@ self.addEventListener("activate", e => {
 
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
+  const url = new URL(e.request.url);
+  const cacheable = url.origin === location.origin || url.hostname === "cdnjs.cloudflare.com";
+
+  // Network-first: always try the network so updates land immediately.
   e.respondWith(
-    caches.match(e.request).then(hit => {
-      const net = fetch(e.request).then(res => {
-        if (res && res.ok && new URL(e.request.url).origin === location.origin || e.request.url.includes("cdnjs.cloudflare.com")) {
-          const clone = res.clone();
-          caches.open(CACHE).then(c => c.put(e.request, clone));
-        }
-        return res;
-      }).catch(() => hit);
-      return hit || net;
-    })
+    fetch(e.request).then(res => {
+      if (res && res.ok && cacheable) {
+        const clone = res.clone();
+        caches.open(CACHE).then(c => c.put(e.request, clone));
+      }
+      return res;
+    }).catch(() => caches.match(e.request))   // offline fallback
   );
 });

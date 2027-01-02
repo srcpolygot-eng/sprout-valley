@@ -33,6 +33,13 @@ function spawnCropMesh(i){
   const mesh = buildCropMesh(p.seed, p.mutated, tm ? MUTATIONS[tm].color : undefined);
   cropSlots[i].add(mesh);
   plotGroups[i].mesh = mesh;
+  // If a harvest pop animation is still running for this plot, drop it — the
+  // new crop replaces it, so we must not let the pop try to remove this mesh.
+  if(typeof popAnims !== "undefined"){
+    for(let k=popAnims.length-1;k>=0;k--){
+      if(popAnims[k].plotIdx === i) popAnims.splice(k,1);
+    }
+  }
 }
 function clearCropMesh(i){
   const mesh = plotGroups[i].mesh;
@@ -125,12 +132,15 @@ function clickPlot(i){
       addLog("Harvested "+c.emoji+" "+c.name+(p.mutated ? " "+(p.muts||[]).map(k=>MUTATIONS[k]?MUTATIONS[k].emoji:"").join("")+" x"+mm : ""));
       const mesh = plotGroups[i].mesh;
       if(mesh){
-        popAnims.push({ mesh, t:0 });
+        // detach immediately so a fast replant can't have its new mesh cleared
+        // by the delayed cleanup below; the pop animation owns it from here.
+        plotGroups[i].mesh = null;
+        cropSlots[i].remove(mesh);
+        popAnims.push({ mesh, t:0, plotIdx:i });
         const pos = new THREE.Vector3(); plotGroups[i].group.getWorldPosition(pos);
         burstSparkles(pos.x, 2, pos.z, p.mutated ? ((MUTATIONS[topMut(p)]||{}).color||0xffd94d) : 0x8be948);
       }
       p.seed=null; p.mutated=false; p.muts=[]; p.watered=false;
-      setTimeout(()=>{ clearCropMesh(i); }, 350);
       sfx.harvest();
     } else if(!p.watered){
       p.watered = true;

@@ -79,7 +79,7 @@ function buyNextPlot(){
   if(state.coins < cost){ banner("Need 🪙 "+fmt(cost)+" to claim more land"); sfx.locked(); return; }
   state.coins -= cost;
   const idx = state.plots.length;
-  state.plots.push({ unlocked:true, seed:null, plantedAt:0, mutated:false, watered:false, growMs:0 });
+  state.plots.push({ unlocked:true, seed:null, plantedAt:0, mutated:false, muts:[], watered:false, growMs:0 });
   state.sprinklers[idx] = null;
   showPlotMesh(idx);
   refreshPlotVisual(idx);
